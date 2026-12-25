@@ -4,6 +4,10 @@
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
+> **This is a modified version** of [fursonek/smooth](https://github.com/fursonek/smooth), changed since 25 December 2026 to be easier on
+> laptops: it saves power by itself while the computer runs on battery. See [the changes](CHANGELOG.md). It is not the original
+> project; please do not report its problems there.
+
 Smooth takes the place of the taskbar, the Start menu, Alt+Tab and the quick settings. It is one native program
 written in Rust, drawn by the compositor that Windows itself uses. No browser engine, no background service, no account.
 

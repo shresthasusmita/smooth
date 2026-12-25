@@ -291,6 +291,7 @@ impl App {
             quit: false,
         };
         a.tidy();
+        a.st.saving = a.thrifty();
         a.look();
         a.windows();
         a.build()?;
@@ -449,6 +450,8 @@ impl App {
                     250
                 } else if widget.is_some() {
                     1000
+                } else if self.st.saving {
+                    10_000
                 } else {
                     2000
                 },
@@ -473,7 +476,7 @@ impl App {
             self.cancel(Tick::Pill);
             self.at(Tick::Pill, t);
         }
-        let dance = self.visible && !self.game && playing && !self.motion.reduced && self.screens.iter().any(|s| s.has_wave());
+        let dance = self.visible && !self.game && !self.st.saving && playing && !self.motion.reduced && self.screens.iter().any(|s| s.has_wave());
         if dance != self.listening {
             self.listening = dance;
             if dance {
@@ -1023,7 +1026,7 @@ impl App {
         };
         let accent = Color::parse(&cfg.look.accent).unwrap_or(self.st.accent);
         self.motion = Motion {
-            style: if cfg.look.style == MotionStyle::Calm { Style::Calm } else { Style::Springy },
+            style: if cfg.look.style(self.st.saving) == MotionStyle::Calm { Style::Calm } else { Style::Springy },
             speed: match cfg.look.speed {
                 MotionSpeed::Relaxed => Speed::Relaxed,
                 MotionSpeed::Normal => Speed::Normal,
@@ -1033,20 +1036,23 @@ impl App {
         };
         self.st.pal = Palette::new(dark, accent, cfg.look.tint);
     }
+    fn glass(&self) -> Glass {
+        self.st.cfg.look.glass(self.st.saving)
+    }
     /// Without transparency in Windows there is nothing to blur.
     fn solid(&self) -> bool {
-        !self.st.look.transparency || self.st.cfg.look.glass == Glass::Solid
+        !self.st.look.transparency || self.glass() == Glass::Solid
     }
     pub fn restyle(&mut self) {
-        let solid = self.solid();
+        let (solid, glass) = (self.solid(), self.glass());
         for s in &mut self.screens {
-            let wall = self.walls.get(&s.m.id).filter(|_| self.st.cfg.look.glass == Glass::Wallpaper);
+            let wall = self.walls.get(&s.m.id).filter(|_| glass == Glass::Wallpaper);
             let _ = s.restyle(&self.st, self.motion, solid, wall);
         }
         self.dirty = topic::ALL;
     }
     pub fn wallpaper(&self) {
-        let v = if self.st.cfg.look.glass == Glass::Wallpaper { self.screens.iter().map(|s| (s.m.id, s.m.x, s.m.y, s.m.w, s.m.h)).collect() } else { vec![] };
+        let v = if self.glass() == Glass::Wallpaper { self.screens.iter().map(|s| (s.m.id, s.m.x, s.m.y, s.m.w, s.m.h)).collect() } else { vec![] };
         let main = self.screens.first().map_or((0, 0), |s| (s.m.x + s.m.w / 2, s.m.y + s.m.h / 2));
         jobs::wallpaper(&self.link, main, v);
     }
@@ -1336,6 +1342,28 @@ impl App {
             self.st.battery = b;
             self.dirty |= topic::POWER;
         }
+        self.save_power();
+    }
+    fn thrifty(&self) -> bool {
+        let (battery, saver) = self.st.battery.map_or((false, false), |b| (!b.plugged, b.saver));
+        self.st.cfg.look.thrift.applies(battery, saver)
+    }
+    /// Follow the plug and the setting. The settings themselves are never changed, so everything is back afterwards.
+    fn save_power(&mut self) {
+        let now = self.thrifty();
+        if now == self.st.saving {
+            return;
+        }
+        let was = self.glass();
+        self.st.saving = now;
+        // The next look at the load may be ten seconds away.
+        self.cancel(Tick::Stats);
+        self.look();
+        if was != self.glass() {
+            self.wallpaper();
+        }
+        self.after(Tick::Restyle, 25);
+        self.dirty = topic::ALL;
     }
     /// Give the time since the last look to the app that was in front, unless nobody was there.
     fn screen_time(&mut self) {
@@ -1766,6 +1794,7 @@ impl App {
             if was.look.font != now.look.font {
                 self.gfx.shared.set_family(&now.look.font);
             }
+            self.save_power();
             self.look();
             if was.look.glass != now.look.glass {
                 self.wallpaper();

@@ -360,6 +360,8 @@ pub struct State {
     pub sound: os::audio::Sound,
     pub net: os::net::Net,
     pub battery: Option<os::power::Battery>,
+    /// Right now, what costs power is left out.
+    pub saving: bool,
     pub screens: Vec<os::power::Screen>,
     pub mode: Option<os::power::Mode>,
     pub plans: Vec<os::power::Plan>,
@@ -446,6 +448,7 @@ impl State {
             sound: Default::default(),
             net: Default::default(),
             battery: None,
+            saving: false,
             screens: vec![],
             mode: None,
             plans: vec![],

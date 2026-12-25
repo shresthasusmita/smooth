@@ -482,3 +482,7 @@ You decide that in the settings, under Privacy = Włączysz to w ustawieniach, w
 Needs “Remember what I copy”, under Privacy = Wymaga „Zapamiętuj, co kopiuję” w Prywatności
 Screenshots = Zrzuty ekranu
 They wait in the pill for a moment, to be dragged where you need them = Czekają chwilę w pigułce, by przeciągnąć je, gdzie trzeba
+Save power = Oszczędzaj energię
+No live blur, no bounces, no sound wave, and the load is measured less often = Bez rozmycia na żywo, odbić i fali dźwięku, a obciążenie jest mierzone rzadziej
+With battery saver = Z oszczędzaniem baterii
+Built by hand, so it does not update itself = Zbudowany ręcznie, więc sam się nie aktualizuje

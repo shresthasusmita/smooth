@@ -3,6 +3,18 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## Unreleased
+
+### New
+
+- On battery, Smooth saves power by itself: the glass uses a picture of the wallpaper instead of blurring what is behind it, icons do
+  not bounce, the sound wave rests, and the load is measured every ten seconds instead of every two. Plug in and everything is
+  back. *Settings → Look → Power* has the choice.
+
+### Better
+
+- A copy looks for updates only in the repository that built it. One built by hand does not update itself.
+
 ## 0.4.1
 
 ### Fixed

@@ -41,6 +41,10 @@ choice!(
     Seat { Bar, Panel, Hidden }
 );
 choice!(Glass { Live, Wallpaper, Solid });
+choice!(
+    /// When Smooth gives up what costs power: blur, bounces, the sound wave, and frequent measuring.
+    Thrift { Battery, Saver, Never, Always }
+);
 choice!(Theme { Dark, Light, Auto });
 choice!(MotionStyle { Springy, Calm });
 choice!(MotionSpeed { Normal, Relaxed, Snappy });
@@ -49,6 +53,18 @@ choice!(Units { Celsius, Fahrenheit });
 choice!(Lang { Auto, En, Pl });
 choice!(Size { Normal, Small, Large, Larger });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave });
+
+impl Thrift {
+    /// `battery` is whether the computer runs on it, `saver` whether Windows saves power already.
+    pub fn applies(self, battery: bool, saver: bool) -> bool {
+        match self {
+            Thrift::Battery => battery || saver,
+            Thrift::Saver => saver,
+            Thrift::Never => false,
+            Thrift::Always => true,
+        }
+    }
+}
 
 impl Size {
     pub fn factor(self) -> f32 {
@@ -154,6 +170,7 @@ pub struct Look {
     pub speed: MotionSpeed,
     pub marquee: bool,
     pub album_colour: bool,
+    pub thrift: Thrift,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -277,6 +294,7 @@ impl Default for Look {
             speed: MotionSpeed::Normal,
             marquee: true,
             album_colour: true,
+            thrift: Thrift::Battery,
         }
     }
 }
@@ -340,6 +358,22 @@ impl Ai {
         match self.count {
             Count::Left => 1.0 - used,
             Count::Used => used,
+        }
+    }
+}
+impl Look {
+    /// The glass to use. While saving, a blur that is drawn anew all the time becomes one that is painted once.
+    pub fn glass(&self, saving: bool) -> Glass {
+        match self.glass {
+            Glass::Live if saving => Glass::Wallpaper,
+            g => g,
+        }
+    }
+    pub fn style(&self, saving: bool) -> MotionStyle {
+        if saving {
+            MotionStyle::Calm
+        } else {
+            self.style
         }
     }
 }
@@ -426,6 +460,25 @@ mod tests {
             assert_eq!(c.bar.order.iter().filter(|i| **i == must).count(), 1);
         }
         assert_eq!(Config::parse("not toml ["), Config::default());
+    }
+    #[test]
+    fn saving_power() {
+        // On battery, with Windows saving power.
+        let when = |t: Thrift| [(false, false), (true, false), (true, true), (false, true)].map(|(b, s)| t.applies(b, s));
+        assert_eq!(when(Thrift::Battery), [false, true, true, true]);
+        assert_eq!(when(Thrift::Saver), [false, false, true, true]);
+        assert_eq!(when(Thrift::Never), [false; 4]);
+        assert_eq!(when(Thrift::Always), [true; 4]);
+        assert_eq!(Config::parse("").look.thrift, Thrift::Battery);
+        assert_eq!(Config::parse("[look]\nthrift = \"never\"\n").look.thrift, Thrift::Never);
+    }
+    /// Saving only ever takes something away, and the settings stay as they were.
+    #[test]
+    fn saving_never_costs_more() {
+        let look = |g| Look { glass: g, ..Look::default() };
+        assert_eq!([Glass::Live, Glass::Wallpaper, Glass::Solid].map(|g| look(g).glass(true)), [Glass::Wallpaper, Glass::Wallpaper, Glass::Solid]);
+        assert_eq!([Glass::Live, Glass::Wallpaper, Glass::Solid].map(|g| look(g).glass(false)), [Glass::Live, Glass::Wallpaper, Glass::Solid]);
+        assert_eq!((Look::default().style(true), Look::default().style(false)), (MotionStyle::Calm, MotionStyle::Springy));
     }
     #[test]
     fn limits_count_down_unless_told_otherwise() {

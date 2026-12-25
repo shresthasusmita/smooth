@@ -73,6 +73,12 @@ For the same reason a spring from a value to the same value is not started at al
 
 If Windows is set to show no animations, values jump and only short fades remain.
 
+## Saving power
+
+`Thrift` in `core/config.rs` decides when, `App::save_power` does it. `State::saving` is only a layer over the settings: `Look::glass` and `Look::style`
+say what counts right now, and nothing is written to `config.toml`. Windows announces the plug; battery saver is noticed within a minute.
+The live blur is what matters most, since it is drawn again whenever something behind the bar moves.
+
 ## Painting
 
 A view is a function `fn(&mut Ui)`. It draws itself and, in the same pass, records what it is made of: clickable spots with their action and
@@ -227,6 +233,8 @@ process means nothing. An app counts as gone when its entry is, and only then do
 
 `shell/update.rs` does it, `core/release.rs` reads what GitHub says. Smooth looks 40 seconds after it starts and every six hours, and tells about each
 version once. It never installs anything by itself.
+
+The repository is the one that built the copy (`SMOOTH_REPO`, set by the release workflow). A copy built by hand has none and never looks.
 
 A release counts if it is neither a draft nor a preview, its number is higher, and it has a file `smooth.exe` in this repository with a
 SHA-256 sum. The sum is the one GitHub works out for every uploaded file, and nothing is run before it matches. It guards against a broken download, not
